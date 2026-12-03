@@ -5,11 +5,14 @@ import type { PublicUser, UserRole } from "@/types";
 type AuthResponse = { user: PublicUser; token: string; roleCorrected?: boolean };
 
 export type SendOtpResponse = {
-  ok: boolean;
-  identifier: string;
-  channel: "sms" | "email";
-  masked: string;
-  expiresInSeconds: number;
+  ok?: boolean;
+  identifier?: string;
+  channel?: "sms" | "email";
+  masked?: string;
+  expiresInSeconds?: number;
+  registeredWithoutOtp?: boolean;
+  user?: PublicUser;
+  token?: string;
 };
 
 export type RegistrationSettings = {
@@ -42,6 +45,9 @@ export async function sendRegisterOtp(payload: {
     purpose: "register",
     ...payload,
   });
+  if (data.registeredWithoutOtp && data.token) {
+    await setToken(data.token);
+  }
   return data;
 }
 

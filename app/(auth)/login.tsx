@@ -134,7 +134,7 @@ export default function LoginScreen() {
         onPress={() => setShowEmailLogin((v) => !v)}
       >
         <Text style={styles.toggleEmailText}>
-          {showEmailLogin ? "← Use mobile / email OTP instead" : "Have a password? Sign in with email"}
+          {showEmailLogin ? "← Use mobile OTP instead" : "Have a password? Sign in with email"}
         </Text>
       </Pressable>
 

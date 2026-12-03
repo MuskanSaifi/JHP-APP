@@ -55,7 +55,6 @@ export function OtpAuthFlow({
   const [loginInput, setLoginInput] = useState("");
   const [otp, setOtp] = useState("");
   const [sessionIdentifier, setSessionIdentifier] = useState("");
-  const [channel, setChannel] = useState<"sms" | "email">("sms");
   const [masked, setMasked] = useState("");
   const [regStep, setRegStep] = useState<RegStep>("email");
   const [loginStep, setLoginStep] = useState<LoginStep>("identifier");
@@ -134,9 +133,13 @@ export function OtpAuthFlow({
         acceptedTerms: true,
       });
 
-      setSessionIdentifier(result.identifier);
-      setChannel(result.channel);
-      setMasked(result.masked);
+      if (result.registeredWithoutOtp && result.user) {
+        onSuccess(result.user);
+        return;
+      }
+
+      setSessionIdentifier(result.identifier ?? "");
+      setMasked(result.masked ?? "");
 
       setRegStep("otp");
       setCountdown(60);
@@ -188,15 +191,18 @@ export function OtpAuthFlow({
     setError(null);
     const trimmed = loginInput.trim();
     if (!trimmed) {
-      setError("Enter your email or mobile number");
+      setError("Enter your mobile number");
+      return;
+    }
+    if (trimmed.includes("@")) {
+      setError("OTP is sent only to a mobile number. Use email and password to sign in.");
       return;
     }
     setLoading(true);
     try {
       const result = await sendLoginOtp(trimmed);
-      setSessionIdentifier(result.identifier);
-      setChannel(result.channel);
-      setMasked(result.masked);
+      setSessionIdentifier(result.identifier ?? "");
+      setMasked(result.masked ?? "");
       setLoginStep("otp");
       setCountdown(60);
       setOtp("");
@@ -241,8 +247,7 @@ export function OtpAuthFlow({
         <View style={styles.banner}>
           <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.brandLight} />
           <Text style={styles.hint}>
-            {channel === "sms" ? "6-digit SMS OTP sent to " : "6-digit code for "}
-            <Text style={styles.bold}>{masked}</Text>
+            6-digit SMS OTP sent to <Text style={styles.bold}>{masked}</Text>
           </Text>
         </View>
         <OtpCodeInput value={otp} onChange={setOtp} disabled={loading} />
@@ -250,7 +255,7 @@ export function OtpAuthFlow({
         <AppButton label="Verify & sign in" onPress={() => void onVerify()} loading={loading} disabled={!isCompleteOtp(otp)} />
         <View style={styles.row}>
           <Pressable onPress={() => { setLoginStep("identifier"); setOtp(""); setError(null); }}>
-            <Text style={styles.linkMuted}>← Change email / mobile</Text>
+            <Text style={styles.linkMuted}>← Change mobile</Text>
           </Pressable>
           <Pressable disabled={countdown > 0 || loading} onPress={() => void sendLogin()}>
             <Text style={[styles.link, countdown > 0 && styles.linkOff]}>
@@ -269,8 +274,7 @@ export function OtpAuthFlow({
         <View style={styles.banner}>
           <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.brandLight} />
           <Text style={styles.hint}>
-            {channel === "sms" ? "6-digit SMS OTP sent to " : "6-digit email OTP sent to "}
-            <Text style={styles.bold}>{masked}</Text>
+            6-digit SMS OTP sent to <Text style={styles.bold}>{masked}</Text>
           </Text>
         </View>
         <OtpCodeInput value={otp} onChange={setOtp} disabled={loading} />
@@ -382,7 +386,7 @@ export function OtpAuthFlow({
               ? "Send 6-digit SMS OTP"
               : phoneRequired
                 ? "Enter mobile to continue"
-                : "Continue with email OTP"
+                : "Continue with email only"
           }
           onPress={continueFromPhone}
           loading={loading}
@@ -400,7 +404,7 @@ export function OtpAuthFlow({
             }}
             style={styles.skipBtn}
           >
-            <Text style={styles.link}>Skip mobile — verify with email OTP</Text>
+            <Text style={styles.link}>Skip mobile — register with email only</Text>
           </Pressable>
         ) : null}
         <Pressable onPress={() => { setRegStep("email"); setError(null); }} style={styles.backBtn}>
@@ -468,14 +472,15 @@ export function OtpAuthFlow({
   return (
     <View>
       <AppInput
-        label="Email or mobile number"
-        icon="person-outline"
+        label="Mobile number"
+        icon="call-outline"
         value={loginInput}
         onChangeText={setLoginInput}
-        placeholder="you@example.com or 9876543210"
+        placeholder="9876543210"
+        keyboardType="phone-pad"
         autoCapitalize="none"
       />
-      <Text style={styles.help}>We’ll send a 6-digit OTP by SMS (or email if no mobile on file).</Text>
+      <Text style={styles.help}>A 6-digit OTP is sent by SMS only. Email sign-in uses your password.</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <AppButton label="Send 6-digit OTP" onPress={() => void sendLogin()} loading={loading} disabled={!loginInput.trim()} />
       <View style={styles.secure}>
